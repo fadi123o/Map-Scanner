@@ -15,7 +15,7 @@ dependencies:
   path_provider: ^2.1.4
   vector_math: ^2.1.4
   file_picker: ^8.1.2
-  pdfx: ^2.6.0
+    pdfx: 2.6.0
   pdf: ^3.11.1
 
 dev_dependencies:
