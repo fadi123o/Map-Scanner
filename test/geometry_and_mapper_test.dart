@@ -8,8 +8,8 @@ void main() {
   group('ScaleCalculator, TiltRectifier & CoordinateMapper Tests', () {
     test('حساب المقياس من القياسات المرجعية اليدوية', () {
       const ref = ReferenceMeasurement(
-        p1Px: const Point2D(100, 200),
-        p2Px: const Point2D(1100, 200),
+        p1Px: Point2D(100, 200),
+        p2Px: Point2D(1100, 200),
         realLengthMeters: 20.0,
       );
       final res = ScaleCalculator.computeFromReferences([ref]);
@@ -23,7 +23,6 @@ void main() {
       const double cx = 1000.0;
       const double cy = 750.0;
 
-      // محاكاة ورقة مائلة بمقدار 10° Pitch و -6° Roll
       Point2D projectTilted(double x, double y) {
         const a = 10.0 * math.pi / 180.0;
         const b = -6.0 * math.pi / 180.0;
@@ -33,7 +32,6 @@ void main() {
         final nx = (x - cx) / f;
         final ny = (y - cy) / f;
 
-        // تطبيق الدوران العكسي لمحاكاة التصوير المائل
         final rx = cb * nx + sb * sa * ny + sb * ca;
         final ry = ca * ny - sa;
         final rz = -sb * nx + cb * sa * ny + cb * ca;
@@ -41,7 +39,6 @@ void main() {
         return Point2D(f * (rx / rz) + cx, f * (ry / rz) + cy);
       }
 
-      // مستطيل حقيقي أبعاده 20م × 10م (0.02 م/بكسل)
       final tl = projectTilted(500, 500);
       final tr = projectTilted(1500, 500);
       final br = projectTilted(1500, 1000);
@@ -66,12 +63,12 @@ void main() {
 
     test('تحويل هلمرت الثنائي لنقطتين (2-Point Helmert)', () {
       const p1 = ControlPointPair(
-        imagePx: const Point2D(0, 0),
-        worldMeters: const Point2D(1000, 2000),
+        imagePx: Point2D(0, 0),
+        worldMeters: Point2D(1000, 2000),
       );
       const p2 = ControlPointPair(
-        imagePx: const Point2D(1000, 0),
-        worldMeters: const Point2D(1000, 2050),
+        imagePx: Point2D(1000, 0),
+        worldMeters: Point2D(1000, 2050),
       );
 
       final transform = CoordinateMapper.fitTransform([p1, p2]);
@@ -83,18 +80,18 @@ void main() {
     });
 
     test('تحويل أفيني لـ 3 نقاط مع حساب خطأ RMS', () {
-      final pts = [
-        const ControlPointPair(
-          imagePx: const Point2D(100, 100),
-          worldMeters: const Point2D(500.0, 1000.0),
+      const pts = [
+        ControlPointPair(
+          imagePx: Point2D(100, 100),
+          worldMeters: Point2D(500.0, 1000.0),
         ),
-        const ControlPointPair(
-          imagePx: const Point2D(1100, 100),
-          worldMeters: const Point2D(520.0, 1000.0),
+        ControlPointPair(
+          imagePx: Point2D(1100, 100),
+          worldMeters: Point2D(520.0, 1000.0),
         ),
-        const ControlPointPair(
-          imagePx: const Point2D(100, 600),
-          worldMeters: const Point2D(500.0, 1010.0),
+        ControlPointPair(
+          imagePx: Point2D(100, 600),
+          worldMeters: Point2D(500.0, 1010.0),
         ),
       ];
 
