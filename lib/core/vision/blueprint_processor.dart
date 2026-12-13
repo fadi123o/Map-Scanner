@@ -378,6 +378,16 @@ class BlueprintProcessor {
       return c;
     }
 
+    int transitions(int x, int y) {
+      int t = 0;
+      for (int k = 0; k < 8; k++) {
+        final p1 = isFg[(y + dy[k]) * width + (x + dx[k])];
+        final p2 = isFg[(y + dy[(k + 1) % 8]) * width + (x + dx[(k + 1) % 8])];
+        if (p1 == 0 && p2 == 1) t++;
+      }
+      return t;
+    }
+
     for (int y = 1; y < height - 1; y++) {
       for (int x = 1; x < width - 1; x++) {
         final idx = y * width + x;
@@ -409,7 +419,7 @@ class BlueprintProcessor {
           prevIdx = currY * width + currX;
           currX = nextIdx % width;
           currY = nextIdx ~/ width;
-          if (countNeighbors(currX, currY) >= 3) {
+          if (transitions(currX, currY) >= 3) {
             hitsJunction = true;
             break;
           }
