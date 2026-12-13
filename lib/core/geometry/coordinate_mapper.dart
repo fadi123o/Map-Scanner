@@ -153,9 +153,13 @@ class CoordinateMapper {
   /// اكتشاف تلقائي: إذا كان محدد التحويل الأفيني سالباً عند عدم قلب Y، فمحور Y معكوس
   static bool _detectShouldInvertY(List<ControlPointPair> points) {
     if (points.length < 3) return true; // الافتراضي في المخططات الممسوحة: Y الصورة لأسفل والعالم لأعلى
-    final affine = _fitAffineRaw(points);
-    final det = affine[0] * affine[4] - affine[1] * affine[3];
-    return det < 0;
+    try {
+      final affine = _fitAffineRaw(points);
+      final det = affine[0] * affine[4] - affine[1] * affine[3];
+      return det < 0;
+    } catch (_) {
+      return true;
+    }
   }
 
   /// تطبيع الإحداثيات حول المركز لتجنب فقدان الدقة مع إحداثيات UTM الكبيرة
