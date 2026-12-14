@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/services.dart';
 
 /// حفظ الملفات في `Download/Scanner Map/` والصور في `Pictures/Scanner Map/`
