@@ -79,11 +79,11 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
                   ),
                 ],
               ),
-              child: Row(
+              child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.design_services_rounded, size: 17, color: AppTheme.accentCyan),
-                  const SizedBox(width: 9),
+                  Icon(Icons.design_services_rounded, size: 17, color: AppTheme.accentCyan),
+                  SizedBox(width: 9),
                   Flexible(
                     child: Text.rich(
                       TextSpan(
