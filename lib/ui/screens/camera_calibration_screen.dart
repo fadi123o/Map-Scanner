@@ -248,6 +248,115 @@ class _CameraCalibrationScreenState extends State<CameraCalibrationScreen> {
     }
   }
 
+    static Future<({double rms, CameraCalibrationData data})> _calibrateInIsolate(
+    List<String> paths,
+    int cols,
+    int rows,
+  ) {
+    return Isolate.run(() {
+      final objPts = <cv.Point3f>[];
+      for (int r = 0; r < rows; r++) {
+        for (int c = 0; c < cols; c++) {
+          objPts.add(cv.Point3f(c.toDouble(), r.toDouble(), 0.0));
+        }
+      }
+
+      final objPtsSwapped = <cv.Point3f>[];
+      for (int r = 0; r < cols; r++) {
+        for (int c = 0; c < rows; c++) {
+          objPtsSwapped.add(cv.Point3f(c.toDouble(), r.toDouble(), 0.0));
+        }
+      }
+
+      final allObj = <List<cv.Point3f>>[];
+      final allImg = <List<cv.Point2f>>[];
+      int imgW = 1920, imgH = 1080;
+
+      const flags = cv.CALIB_CB_ADAPTIVE_THRESH | cv.CALIB_CB_NORMALIZE_IMAGE;
+      final clahe = cv.createCLAHE(clipLimit: 2.0, tileGridSize: (8, 8));
+
+      for (final p in paths) {
+        final gray = cv.imread(p, flags: cv.IMREAD_GRAYSCALE);
+        if (gray.isEmpty) {
+          gray.dispose();
+          continue;
+        }
+        imgW = gray.cols;
+        imgH = gray.rows;
+        final enhanced = clahe.apply(gray);
+
+        final maxSide = math.max(enhanced.cols, enhanced.rows);
+        double scale = 1.0;
+        cv.Mat work = enhanced;
+        if (maxSide > 1200) {
+          scale = 1200.0 / maxSide;
+          work = cv.resize(
+            enhanced,
+            ((enhanced.cols * scale).round(), (enhanced.rows * scale).round()),
+          );
+        }
+
+        var (ok, corners) = cv.findChessboardCorners(work, (cols, rows), flags: flags);
+        bool swapped = false;
+        if (!ok && cols != rows) {
+          corners.dispose();
+          (ok, corners) = cv.findChessboardCorners(work, (rows, cols), flags: flags);
+          swapped = ok;
+        }
+
+        if (ok) {
+          allObj.add(swapped ? objPtsSwapped : objPts);
+          final invScale = 1.0 / scale;
+          allImg.add(
+            corners
+                .toList()
+                .map((pt) => cv.Point2f(pt.x * invScale, pt.y * invScale))
+                .toList(),
+          );
+        }
+        if (!identical(work, enhanced)) work.dispose();
+        enhanced.dispose();
+        gray.dispose();
+        corners.dispose();
+      }
+      clahe.dispose();
+
+      if (allObj.length < 3) {
+        throw Exception('عدد الصور الصالحة للمعايرة غير كافٍ (${allObj.length}).');
+      }
+
+      final objVec = cv.VecVecPoint3f.fromList(allObj);
+      final imgVec = cv.VecVecPoint2f.fromList(allImg);
+      final kInit = cv.Mat.eye(3, 3, cv.MatType.CV_64FC1);
+      final dInit = cv.Mat.zeros(1, 5, cv.MatType.CV_64FC1);
+
+      final (rms, kMat, dMat, rvecs, tvecs) = cv.calibrateCamera(
+        objVec,
+        imgVec,
+        (imgW, imgH),
+        kInit,
+        dInit,
+      );
+
+      final kList = List<double>.generate(9, (i) => kMat.at<double>(i ~/ 3, i % 3));
+      final dList = List<double>.generate(5, (i) => dMat.at<double>(0, i));
+
+      kInit.dispose();
+      dInit.dispose();
+      objVec.dispose();
+      imgVec.dispose();
+      kMat.dispose();
+      dMat.dispose();
+      rvecs.dispose();
+      tvecs.dispose();
+
+      return (
+        rms: rms,
+        data: CameraCalibrationData(cameraMatrix3x3: kList, distCoeffs: dList),
+      );
+    });
+  }
+
   Future<void> _runCalibration() async {
     if (_capturedPaths.length < 5) return;
     final cols = _pattern.cols > 0 ? _pattern.cols : (_lockedCols ?? 8);
@@ -259,91 +368,7 @@ class _CameraCalibrationScreenState extends State<CameraCalibrationScreen> {
     });
     try {
       final paths = List<String>.from(_capturedPaths);
-
-      final calib = await Isolate.run(() {
-        final objPts = <cv.Point3f>[];
-        for (int r = 0; r < rows; r++) {
-          for (int c = 0; c < cols; c++) {
-            objPts.add(cv.Point3f(c.toDouble(), r.toDouble(), 0.0));
-          }
-        }
-
-        final objPtsSwapped = <cv.Point3f>[];
-        for (int r = 0; r < cols; r++) {
-          for (int c = 0; c < rows; c++) {
-            objPtsSwapped.add(cv.Point3f(c.toDouble(), r.toDouble(), 0.0));
-          }
-        }
-
-        final allObj = <List<cv.Point3f>>[];
-        final allImg = <List<cv.Point2f>>[];
-        int imgW = 1920, imgH = 1080;
-
-        const flags = cv.CALIB_CB_ADAPTIVE_THRESH | cv.CALIB_CB_NORMALIZE_IMAGE;
-        final clahe = cv.createCLAHE(clipLimit: 2.0, tileGridSize: (8, 8));
-
-        for (final p in paths) {
-          final gray = cv.imread(p, flags: cv.IMREAD_GRAYSCALE);
-          if (gray.isEmpty) {
-            gray.dispose();
-            continue;
-          }
-          imgW = gray.cols;
-          imgH = gray.rows;
-          final enhanced = clahe.apply(gray);
-
-          var (ok, corners) = cv.findChessboardCorners(enhanced, (cols, rows), flags: flags);
-          bool swapped = false;
-          if (!ok && cols != rows) {
-            corners.dispose();
-            (ok, corners) = cv.findChessboardCorners(enhanced, (rows, cols), flags: flags);
-            swapped = ok;
-          }
-
-          if (ok) {
-            allObj.add(swapped ? objPtsSwapped : objPts);
-            allImg.add(corners.toList());
-          }
-          enhanced.dispose();
-          gray.dispose();
-          corners.dispose();
-        }
-        clahe.dispose();
-
-        if (allObj.length < 3) {
-          throw Exception('عدد الصور الصالحة للمعايرة غير كافٍ (${allObj.length}).');
-        }
-
-        final objVec = cv.VecVecPoint3f.fromList(allObj);
-        final imgVec = cv.VecVecPoint2f.fromList(allImg);
-        final kInit = cv.Mat.eye(3, 3, cv.MatType.CV_64FC1);
-        final dInit = cv.Mat.zeros(1, 5, cv.MatType.CV_64FC1);
-
-        final (rms, kMat, dMat, rvecs, tvecs) = cv.calibrateCamera(
-          objVec,
-          imgVec,
-          (imgW, imgH),
-          kInit,
-          dInit,
-        );
-
-        final kList = List<double>.generate(9, (i) => kMat.at<double>(i ~/ 3, i % 3));
-        final dList = List<double>.generate(5, (i) => dMat.at<double>(0, i));
-
-        kInit.dispose();
-        dInit.dispose();
-        objVec.dispose();
-        imgVec.dispose();
-        kMat.dispose();
-        dMat.dispose();
-        rvecs.dispose();
-        tvecs.dispose();
-
-        return (
-          rms: rms,
-          data: CameraCalibrationData(cameraMatrix3x3: kList, distCoeffs: dList),
-        );
-      });
+      final calib = await _calibrateInIsolate(paths, cols, rows);
 
       await ProjectStorageService.saveCalibration(calib.data);
       if (!mounted) return;
@@ -358,6 +383,7 @@ class _CameraCalibrationScreenState extends State<CameraCalibrationScreen> {
       if (mounted) setState(() => _isBusy = false);
     }
   }
+
 
   @override
   void dispose() {
