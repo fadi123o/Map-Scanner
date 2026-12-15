@@ -44,7 +44,6 @@ class BlueprintImportService {
         renderScale: pdfRenderScale,
       );
     } else {
-      // الصور تُقرأ عبر OpenCV بدقتها الأصلية الكاملة دون أي تصغير
       return _processor.processBlueprintImage(
         imagePath: path,
         calibration: calibration,
@@ -82,7 +81,6 @@ class BlueprintImportService {
             ? math.min(renderScale, maxPdfDimensionPx / maxSide)
             : renderScale;
 
-        // تجربة الدقة الكاملة المطلوبة أولاً مع تراجع تدريجي تلقائي إذا ضاقت ذاكرة الجهاز
         final candidateScales = <double>[
           targetScale,
           if (targetScale > 3.0) targetScale * 0.75,
