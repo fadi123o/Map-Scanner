@@ -51,8 +51,8 @@ class PdfReportService {
               children: [
                 pw.Text('Scale: ${metersPerPixel != null ? "${metersPerPixel.toStringAsFixed(6)} m/px" : "N/A"}',
                     style: const pw.TextStyle(fontSize: 10)),
-                pw.Text('Transform: ${transform != null ? (transform.isHomography ? "Homography" : "Helmert 2D") : "Scale Only"}',
-                    style: const pw.TextStyle(fontSize: 10)),
+                                pw.Text('Transform: ${transform != null ? (transform.modelType == TransformModelType.homography ? "Homography" : "Helmert 2D") : "Scale Only"}',
+      style: const pw.TextStyle(fontSize: 10)),
                 pw.Text('RMSE: ${transform != null ? "${transform.rmsErrorCm.toStringAsFixed(2)} cm" : "N/A"}',
                     style: const pw.TextStyle(fontSize: 10)),
               ],
