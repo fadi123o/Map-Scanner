@@ -2094,8 +2094,8 @@ class _MeasurementWorkspaceScreenState extends State<MeasurementWorkspaceScreen>
     _pushUndo();
     setState(() {
       _ann.areas.removeLast();
-      _ann.areas.add(AreaShape(points: split.$1));
-      _ann.areas.add(AreaShape(points: split.$2));
+      _ann.areas.add(AreaShape(split.$1));
+      _ann.areas.add(AreaShape(split.$2));
       final a1 = _areaM2(split.$1)?.toStringAsFixed(2) ?? '-';
       final a2 = _areaM2(split.$2)?.toStringAsFixed(2) ?? '-';
       _statusBanner = 'تم تقسيم المساحة إلى جزأين: $a1 م² و $a2 م².';
