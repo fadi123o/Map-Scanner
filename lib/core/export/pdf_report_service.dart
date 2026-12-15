@@ -16,7 +16,7 @@ class PdfReportService {
     required List<ControlPointPair> controlPoints,
     required List<ReferenceMeasurement> references,
     required List<(Point2D, Point2D, double)> measuredSegments,
-    required List<AreaAnnotation> areas,
+    required List<AreaShape> areas,
     required double Function(List<Point2D>) areaM2,
     required double Function(List<Point2D>) perimeterM,
   }) async {
@@ -53,7 +53,7 @@ class PdfReportService {
                     style: const pw.TextStyle(fontSize: 10)),
                 pw.Text('Transform: ${transform != null ? (transform.isHomography ? "Homography" : "Helmert 2D") : "Scale Only"}',
                     style: const pw.TextStyle(fontSize: 10)),
-                pw.Text('RMSE: ${transform != null ? "${(transform.rmseMeters * 100).toStringAsFixed(2)} cm" : "N/A"}',
+                pw.Text('RMSE: ${transform != null ? "${transform.rmsErrorCm.toStringAsFixed(2)} cm" : "N/A"}',
                     style: const pw.TextStyle(fontSize: 10)),
               ],
             ),
@@ -78,7 +78,7 @@ class PdfReportService {
               data: List.generate(controlPoints.length, (i) {
                 final cp = controlPoints[i];
                 final errCm = transform != null
-                    ? (CoordinateMapper.imageToWorld(cp.imagePx, transform).distanceTo(cp.worldMeters) * 100.0)
+                    ? (transform.mapPixelToWorld(cp.imagePx).distanceTo(cp.worldMeters) * 100.0)
                         .toStringAsFixed(2)
                     : '-';
                 return [
